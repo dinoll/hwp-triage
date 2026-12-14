@@ -1,0 +1,8 @@
+{
+  "name": "hwp-triage",
+  "owner": { "name": "dinoll" },
+  "description": "Malicious HWP/HWPX triage skill",
+  "plugins": [
+    { "name": "hwp-triage", "source": "./", "category": "security" }
+  ]
+}

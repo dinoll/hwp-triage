@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dinoll/hwp-triage/schema/report.schema.json",
+  "title": "hwp-triage report",
+  "description": "Output contract of `hwp-triage scan --format json`. Fields are not removed without a schema_version bump.",
+  "type": "object",
+  "required": ["schema_version", "tool", "file", "verdict", "max_severity", "analysis", "findings", "iocs", "objects"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": { "name": { "const": "hwp-triage" }, "version": { "type": "string" } }
+    },
+    "file": {
+      "type": "object",
+      "required": ["name", "size", "md5", "sha1", "sha256", "format", "extension_mismatch"],
+      "properties": {
+        "name": { "type": "string" },
+        "size": { "type": "integer", "minimum": 0 },
+        "md5": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "sha1": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "format": { "enum": ["hwp5", "hwpx", "hwp3", "ole", "zip", "pe", "empty", "unknown"] },
+        "extension_mismatch": { "type": "boolean" }
+      }
+    },
+    "verdict": { "enum": ["clean", "suspicious", "malicious", "unknown"] },
+    "max_severity": { "enum": ["info", "low", "medium", "high", "critical", null] },
+    "analysis": {
+      "type": "object",
+      "required": ["complete", "limits_hit", "errors", "flags", "duration_ms"],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "limits_hit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "location", "detail"],
+            "properties": {
+              "kind": { "type": "string" },
+              "location": { "type": "string" },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "errors": { "type": "array", "items": { "type": "string" } },
+        "flags": {
+          "type": "object",
+          "properties": {
+            "compressed": { "type": ["boolean", "null"] },
+            "password": { "type": ["boolean", "null"] },
+            "distribution": { "type": ["boolean", "null"] },
+            "scripts": { "type": ["boolean", "null"] },
+            "drm": { "type": ["boolean", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "extracted": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "severity", "location", "evidence", "references"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(H5|HX)-[0-9]{3}$" },
+          "title": { "type": "string" },
+          "severity": { "enum": ["info", "low", "medium", "high", "critical"] },
+          "base_severity": { "enum": ["info", "low", "medium", "high", "critical"] },
+          "combos": { "type": "array", "items": { "type": "string", "pattern": "^CMB-[0-9]{3}$" } },
+          "location": { "type": "string" },
+          "evidence": { "type": "object" },
+          "references": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "iocs": {
+      "type": "object",
+      "required": ["hashes", "urls", "file_names", "paths", "metadata"],
+      "properties": {
+        "hashes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["sha256", "md5", "sha1", "name", "kind", "size"],
+            "properties": {
+              "sha256": { "type": "string" }, "md5": { "type": "string" }, "sha1": { "type": "string" },
+              "name": { "type": "string" }, "kind": { "type": "string" }, "size": { "type": "integer" }
+            }
+          }
+        },
+        "urls": { "type": "array", "items": { "type": "string" } },
+        "file_names": { "type": "array", "items": { "type": "string" } },
+        "paths": { "type": "array", "items": { "type": "string" } },
+        "metadata": {
+          "type": "object",
+          "required": ["author", "last_saved_by"],
+          "properties": { "author": { "type": "string" }, "last_saved_by": { "type": "string" } }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["location", "bindata_type", "compressed", "size", "sha256"],
+        "properties": {
+          "location": { "type": "string" },
+          "bindata_type": { "enum": ["LINK", "EMBEDDING", "STORAGE", null] },
+          "extension": { "type": "string" },
+          "compressed": { "type": "boolean" },
+          "stored_size": { "type": "integer" },
+          "size": { "type": "integer" },
+          "sha256": { "type": "string" }
+        }
+      }
+    }
+  }
+}

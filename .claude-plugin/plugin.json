@@ -1,0 +1,10 @@
+{
+  "name": "hwp-triage",
+  "displayName": "HWP Triage",
+  "version": "0.1.0",
+  "description": "Static triage of malicious HWP/HWPX documents. No Hancom Office, nothing executed.",
+  "author": { "name": "dinoll" },
+  "repository": "https://github.com/dinoll/hwp-triage",
+  "license": "MIT",
+  "keywords": ["hwp", "hwpx", "malware", "triage", "dfir", "korean"]
+}
