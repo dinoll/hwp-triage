@@ -133,7 +133,9 @@ def analyze(data: bytes, ctx: Context) -> str:
         anomalies = _anomalies(zf, infos, ctx)
 
         for info in infos:
-            if info.is_dir() or info.flag_bits & 0x1:
+            # Not info.is_dir(): on Python 3.10 it indexes filename[-1] and raises
+            # IndexError on an entry with an empty name.
+            if info.filename.endswith("/") or info.flag_bits & 0x1:
                 continue
             name = info.filename
             low = name.lower()

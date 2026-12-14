@@ -94,3 +94,10 @@ def test_plain_zip_is_unsupported(write, analyse):
     r = analyse(write("doc.hwpx", buf.getvalue()))
     assert r["file"]["format"] == "zip"
     assert "HX-004" in ids(r)
+
+
+def test_entry_with_empty_name(write, analyse):
+    # Found by the fuzzer: ZipInfo.is_dir() raises IndexError on "" under Python 3.10.
+    r = analyse(write("empty.hwpx", b.hwpx(raw_entries=[(zipfile.ZipInfo(""), b"x")])))
+    assert r["file"]["format"] == "hwpx"
+    assert not any("internal error" in e for e in r["analysis"]["errors"])

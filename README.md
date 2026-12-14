@@ -1,5 +1,7 @@
 # hwp-triage
 
+[![ci](https://github.com/dinoll/hwp-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/dinoll/hwp-triage/actions/workflows/ci.yml)
+
 Triage malicious HWP/HWPX. No Hancom Office. Nothing executed.
 
 hwp-triage opens Hangul word processor files (HWP5 `.hwp` and HWPX `.hwpx`) as plain data,
@@ -100,7 +102,9 @@ distributed.
   pass `--extract DIR`, which writes `<sha256 prefix>.bin` files, read-only, into a new or
   empty directory. Names from inside the file are never used as paths.
 - Each file is parsed in a child process with a 30 s wall-time limit. On Linux and macOS the
-  child also gets memory and CPU limits and cannot write files.
+  child also gets a CPU limit and cannot write files. The memory limit is enforced on Linux
+  only: macOS does not enforce `RLIMIT_AS`, so there the decompression caps
+  below and the time limit bound the work.
 - Size caps: 100 MB input, 64 MB per decompressed stream, 256 MB per file in total,
   10,000 streams or entries.
 - HWPX XML is never parsed; entries with a DOCTYPE are skipped and flagged.
@@ -117,7 +121,7 @@ distributed.
 - Hyperlink records are not parsed yet: link targets are found as path-like strings.
 - The STORAGE object prefix, BinData stream names and Ole10Native layout follow public
   write-ups and have been tested only against this project's synthetic files.
-- On Windows only the time limit applies.
+- On Windows only the time limit applies. On macOS there is no memory limit (see above).
 
 ## Roadmap
 

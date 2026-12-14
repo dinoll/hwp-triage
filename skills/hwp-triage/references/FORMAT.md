@@ -54,7 +54,7 @@ ZIP. Known entries: `mimetype` (`application/hwp+zip`), `Contents/content.hpf`,
 | All streams in one file, decompressed | 256 MB |
 | Streams or entries | 10,000 |
 | Wall time per file | 30 s (`--timeout`) |
-| Memory per child (Linux/macOS) | 2 GB address space |
+| Memory per child (Linux only) | 2 GB address space |
 
 The design asks for a stop when an entry's compression ratio exceeds 100x. v0.1 records the
 ratio as HX-003 and keeps reading under the 64 MB and 256 MB caps instead, and only judges the
@@ -63,4 +63,6 @@ the size caps already bound the work.
 
 Each file is analysed in a child process (`multiprocessing`, spawn). On Linux and macOS the
 child gets `RLIMIT_AS`, `RLIMIT_CPU`, `RLIMIT_FSIZE=0` (it cannot write files) and no core
-dumps. On Windows only the wall-time limit applies in v0.1.
+dumps. macOS does not enforce `RLIMIT_AS`, so the memory cap holds on Linux
+only; on macOS the decompression caps and the wall-time limit bound memory use. On Windows
+only the wall-time limit applies in v0.1.

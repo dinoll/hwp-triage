@@ -3,7 +3,8 @@
 The files this tool reads are written by attackers, so the parsers are treated
 as an attack surface: every decompression is capped, and each file is analysed
 in a separate child process with a wall-clock timeout and (on POSIX) memory,
-CPU and file-size rlimits.
+CPU and file-size rlimits. macOS does not enforce RLIMIT_AS, so
+the memory cap only holds on Linux.
 """
 
 from __future__ import annotations
