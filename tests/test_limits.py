@@ -1,3 +1,4 @@
+import sys
 import time
 import zlib
 from dataclasses import replace
@@ -53,7 +54,10 @@ def test_isolated_timeout():
     assert time.monotonic() - t < 10
 
 
-@pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="POSIX rlimits only")
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="RLIMIT_AS is enforced on Linux only; macOS ignores it",
+)
 def test_isolated_memory_limit():
     res = run_isolated(hog, (), replace(Limits(), max_memory=512 * 1024 * 1024, timeout=20))
     assert res[0] == "limit"

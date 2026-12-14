@@ -15,7 +15,8 @@ Package source lives in `skills/hwp-triage/scripts/hwp_triage/`.
   cites a public source report.
 - Output format is fixed by `schema/report.schema.json`. Change the schema and
   `references/OUTPUT.md` together.
-- Parsing runs in a child process with a wall-time limit (`limits.py`).
+- Parsing runs in a child process with a wall-time limit (`limits.py`). The `RLIMIT_AS`
+  memory cap is enforced on Linux only; macOS ignores it, so the memory test is Linux-only.
 - No network access, no reputation lookups in v0.1.
 
 ## Invariants (do not break)

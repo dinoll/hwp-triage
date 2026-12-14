@@ -1,5 +1,7 @@
 # hwp-triage
 
+[![ci](https://github.com/dinoll/hwp-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/dinoll/hwp-triage/actions/workflows/ci.yml)
+
 악성 HWP·HWPX 문서를 한컴오피스 없이, 아무것도 실행하지 않고 판별합니다.
 
 hwp-triage는 한글 문서(HWP5 `.hwp`, HWPX `.hwpx`)를 데이터로만 열어서 숨은 실행파일,
@@ -98,7 +100,9 @@ JSON 필드는 [references/OUTPUT.md](../skills/hwp-triage/references/OUTPUT.md)
   `--extract DIR`을 줄 때만 새 디렉터리(또는 빈 디렉터리)에 `<sha256 앞 16자>.bin`
   이름, 읽기 전용 권한으로 씁니다. 파일 안의 이름은 경로로 쓰지 않습니다.
 - 파일마다 자식 프로세스에서 파싱하고 30초가 넘으면 끝냅니다. Linux·macOS에서는
-  메모리·CPU 제한을 걸고 자식이 파일을 쓰지 못하게 합니다.
+  CPU 제한을 걸고 자식이 파일을 쓰지 못하게 합니다. 메모리 제한은 Linux에서만 실제로
+  걸립니다. macOS는 `RLIMIT_AS`를 지키지 않아서, 아래 해제 상한과
+  시간 제한이 작업량을 막습니다.
 - 크기 상한: 입력 100MB, 해제 스트림당 64MB, 파일당 해제 합계 256MB, 스트림·엔트리 1만 개.
 - HWPX XML은 파싱하지 않습니다. DOCTYPE이 있는 엔트리는 건너뛰고 기록합니다.
 - 출력 URL은 디팽(`hxxps://host[.]tld`)합니다. 문서 속 텍스트는 잘라서 내고,
@@ -113,7 +117,7 @@ JSON 필드는 [references/OUTPUT.md](../skills/hwp-triage/references/OUTPUT.md)
 - 하이퍼링크 레코드는 아직 파싱하지 않고, 경로처럼 보이는 문자열로 찾습니다.
 - STORAGE 개체 앞부분 구조, BinData 스트림 이름, Ole10Native 구조는 공개 분석 글을 따랐고
   이 프로젝트가 만든 합성 파일로만 시험했습니다.
-- Windows에서는 시간 제한만 적용합니다.
+- Windows에서는 시간 제한만 적용합니다. macOS에는 메모리 제한이 없습니다(위 참고).
 
 ## 로드맵
 
