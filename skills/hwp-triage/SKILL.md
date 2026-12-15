@@ -41,6 +41,8 @@ metadata:
 ## Other commands
 - `info FILE`: streams or ZIP entries, FileHeader flags, BinData types.
 - `iocs FILE --format txt|csv|json`: IOCs only.
+- `scan DIR`: every HWP/HWPX file under a directory (recursive; other files are skipped).
+- `scan --format sarif`: SARIF 2.1.0 for code scanning tools.
 - `rules`: every rule ID with its severity and source report.
 - `scan --fail-on suspicious|malicious`: exit 1 at or above that verdict (for CI or mail gateways).
 

@@ -33,13 +33,21 @@ uvx hwp-triage scan suspicious.hwp
 ## 명령
 
 ```text
-hwp-triage scan <path>... [--format json|text|md] [--out FILE]
+hwp-triage scan <path>... [--format json|text|md|sarif] [--out FILE]
                           [--extract DIR] [--max-size 100MB] [--timeout 30]
                           [--fail-on suspicious|malicious] [--no-isolate]
 hwp-triage info <path>    # 스트림·엔트리 목록, FileHeader 플래그, BinData 타입
 hwp-triage iocs <path>    # IOC만 [--format txt|csv|json]
 hwp-triage rules          # 규칙 ID, 심각도, 근거 보고서
 ```
+
+`scan`과 `iocs`는 디렉터리도 받습니다. 하위 폴더까지 찾되 심볼릭 링크는 따라가지 않고 파일은 최대
+10,000개까지 봅니다. 확장자가 `.hwp`·`.hwpx`·`.hwt`이거나, 바이트가 분명히 HWP인 파일(HWP 3 헤더,
+HWPX `mimetype` 엔트리, 첫 1 MiB 안에 `FileHeader` 스트림이 있는 OLE)만 검사하고 나머지는 건너뛴
+개수만 stderr에 적습니다. 이렇게 찾은 파일의 보고서에는 `file.path`가 붙습니다.
+
+`--format sarif`는 SARIF 2.1.0을 출력합니다(SARIF 뷰어, GitHub code scanning용). OASIS SARIF 2.1.0
+스키마로 검증했고, GitHub code scanning 업로드는 아직 해 보지 않았습니다.
 
 | 종료 코드 | 의미 |
 |---|---|
@@ -124,7 +132,7 @@ JSON 필드는 [references/OUTPUT.md](../skills/hwp-triage/references/OUTPUT.md)
 | 버전 | 계획 |
 |---|---|
 | v0.2 | YARA 규칙과 내보내기, HX-005·HX-006, 하이퍼링크 레코드 파싱, 페이지보다 큰 OLE 개체 검사, 오프라인용 Dockerfile |
-| v0.3 | 내장 PE 서명·임포트 정보, SARIF 출력, 폴더 일괄 스캔 |
+| v0.3 | 내장 PE 서명·임포트 정보 |
 | 이후 | MCP 서버 래퍼, 해시만 보내는 평판 조회(옵트인), HWP3 분석 |
 
 ## 개발

@@ -33,13 +33,23 @@ uvx hwp-triage scan suspicious.hwp
 ## Commands
 
 ```text
-hwp-triage scan <path>... [--format json|text|md] [--out FILE]
+hwp-triage scan <path>... [--format json|text|md|sarif] [--out FILE]
                           [--extract DIR] [--max-size 100MB] [--timeout 30]
                           [--fail-on suspicious|malicious] [--no-isolate]
 hwp-triage info <path>    # streams or entries, FileHeader flags, BinData types
 hwp-triage iocs <path>    # IOCs only [--format txt|csv|json]
 hwp-triage rules          # rule IDs, severities, source reports
 ```
+
+`scan` and `iocs` also take directories. A directory is searched recursively (symbolic links
+are not followed, at most 10,000 files) for files with an `.hwp`, `.hwpx` or `.hwt` extension,
+or whose bytes are plainly HWP: an HWP 3 header, an HWPX `mimetype` entry, or an OLE file with
+a `FileHeader` stream in its first MiB. Other files are skipped and counted on stderr. Reports
+for files found this way carry `file.path`.
+
+`--format sarif` writes SARIF 2.1.0 for SARIF viewers and GitHub code scanning, one result per
+finding with the stream or entry as a logical location. The output is checked against the
+OASIS SARIF 2.1.0 schema; an upload to GitHub code scanning has not been tried yet.
 
 | Exit code | Meaning |
 |---|---|
@@ -128,7 +138,7 @@ distributed.
 | Version | Planned |
 |---|---|
 | v0.2 | YARA rules and export, HX-005/HX-006, hyperlink record parsing, oversized OLE object check, offline Dockerfile |
-| v0.3 | PE signature and import info, SARIF output, folder scan |
+| v0.3 | PE signature and import info |
 | later | MCP server wrapper, opt-in hash-only reputation lookup, HWP3 analysis |
 
 ## Development
