@@ -1,6 +1,7 @@
 # Output reference
 
-`scan --format json` writes one report per file (a JSON array when several files are given).
+`scan --format json` writes one report per file (a JSON array when several files are given,
+or when a directory was given; an empty array when a directory held no HWP files).
 `schema/report.schema.json` at the repository root is the contract. Fields are not removed
 without a `schema_version` bump.
 
@@ -10,7 +11,7 @@ without a `schema_version` bump.
 |---|---|
 | `schema_version` | `"1.0"` |
 | `tool` | `{name, version}` |
-| `file` | `name` (base name only), `size`, `md5`, `sha1`, `sha256`, `format` (`hwp5 hwpx hwp3 ole zip pe empty unknown`), `extension_mismatch` |
+| `file` | `name` (base name only), `path` (only for files found under a directory argument), `size`, `md5`, `sha1`, `sha256`, `format` (`hwp5 hwpx hwp3 ole zip pe empty unknown`), `extension_mismatch` |
 | `verdict` | `clean`, `suspicious`, `malicious` or `unknown` |
 | `max_severity` | highest finding severity, or `null` with no findings |
 | `analysis` | see below |
@@ -71,5 +72,11 @@ still return 3 or 4, so a gateway can tell "bad" from "unknown".
 
 - `--format text`: verdict line, findings, IOCs, for a terminal.
 - `--format md`: the same as Markdown, for a ticket or chat.
+- `--format sarif`: SARIF 2.1.0. One result per finding: `ruleId`, `level` (`error` for
+  critical and high, `warning` for medium, `note` for low and info), the scanned file as
+  `artifactLocation.uri` (relative to the current directory when it is under it, otherwise a
+  `file:` URI), the stream or entry as a logical location, and `security-severity` for GitHub
+  code scanning. Partial analyses appear as `toolExecutionNotifications`. Evidence in the
+  message text is untrusted text from the file, as in JSON.
 - `iocs --format csv`: one row per IOC. Cells that start with `= + - @`, a tab or a carriage return are prefixed with `'`
   so spreadsheets do not run them as formulas.

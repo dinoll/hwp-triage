@@ -42,7 +42,7 @@ def to_text(reports: list[dict]) -> str:
     out = []
     for r in reports:
         f = r["file"]
-        out.append(f"{f['name']}: {r['verdict'].upper()} "
+        out.append(f"{f.get('path') or f['name']}: {r['verdict'].upper()} "
                    f"(max severity: {r['max_severity'] or 'none'}, analysis {_status(r)})")
         out.append(f"  format={f['format']} size={f['size']} sha256={f['sha256']}")
         for x in r["findings"]:
@@ -74,7 +74,7 @@ def to_markdown(reports: list[dict]) -> str:
     out = []
     for r in reports:
         f = r["file"]
-        out.append(f"## {_md_cell(f['name'])}: {r['verdict']}")
+        out.append(f"## {_md_cell(f.get('path') or f['name'])}: {r['verdict']}")
         out.append("")
         out.append(f"- Max severity: {r['max_severity'] or 'none'}")
         out.append(f"- Analysis: {_status(r)}")

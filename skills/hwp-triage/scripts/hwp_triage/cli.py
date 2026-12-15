@@ -9,8 +9,10 @@ import re
 import sys
 from dataclasses import replace
 
-from . import NOTICE_EN, NOTICE_KO, __version__, report
+from . import NOTICE_EN, NOTICE_KO, __version__, report, sarif
+from .collect import TooManyFiles, expand
 from .engine import info_path, scan
+from .ioc import clip
 from .limits import MB, Limits, run_isolated
 from .rules import EXIT_LIMIT, EXIT_PARSE_ERROR, RANK, exit_code
 
@@ -52,8 +54,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="analyse in this process (debugging only; no time or memory limit)")
 
     s = sub.add_parser("scan", help="analyse files and print a verdict")
-    s.add_argument("paths", nargs="+")
-    s.add_argument("--format", choices=("json", "text", "md"), default="text")
+    s.add_argument("paths", nargs="+",
+                   help="files, or directories to search for HWP/HWPX files (recursive)")
+    s.add_argument("--format", choices=("json", "text", "md", "sarif"), default="text")
     s.add_argument("--out", help="write the report to this file")
     s.add_argument("--extract", metavar="DIR",
                    help="write embedded objects to a new directory as read-only .bin files")
@@ -67,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     limits_args(i)
 
     c = sub.add_parser("iocs", help="print only IOCs")
-    c.add_argument("paths", nargs="+")
+    c.add_argument("paths", nargs="+", help="files or directories")
     c.add_argument("--format", choices=("txt", "csv", "json"), default="txt")
     limits_args(c)
 
@@ -84,7 +87,7 @@ def _emit(text: str, out: str | None) -> None:
     if out:
         with open(out, "w", encoding="utf-8") as fh:
             fh.write(text)
-    else:
+    elif text:
         sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
 
@@ -110,21 +113,39 @@ def _write_payloads(directory: str, payloads: dict[str, bytes]) -> list[str]:
     return written
 
 
-def _missing(paths: list[str]) -> list[str]:
-    return [p for p in paths if not os.path.isfile(p)]
+def _missing(paths: list[str], allow_dirs: bool = False) -> list[str]:
+    return [p for p in paths
+            if not (os.path.isfile(p) or (allow_dirs and os.path.isdir(p)))]
 
 
-def _scan_all(args, extract_dir: str | None = None):
+def _scan_all(args, paths: list[str], from_dirs: set[str], extract_dir: str | None = None):
     limits = _limits(args)
     reports = []
-    for path in args.paths:
+    for path in paths:
         rep, payloads = scan(path, limits, extract=bool(extract_dir),
                              isolate=not args.no_isolate)
+        if path in from_dirs:
+            rep["file"]["path"] = clip(path, 1024)
         if extract_dir and payloads:
             files = _write_payloads(extract_dir, payloads)
             rep["analysis"]["extracted"] = [os.path.basename(f) for f in files]
         reports.append(rep)
     return reports
+
+
+def _expand(paths: list[str]) -> tuple[list[str], set[str]] | int:
+    try:
+        files, from_dirs, skipped = expand(paths)
+    except TooManyFiles as exc:
+        print(f"hwp-triage: {exc}; scan a smaller directory", file=sys.stderr)
+        return EXIT_LIMIT
+    if from_dirs or skipped:
+        print(f"hwp-triage: {len(from_dirs)} HWP/HWPX file(s) found in directories, "
+              f"{skipped} other file(s) skipped", file=sys.stderr)
+    return files, set(from_dirs)
+
+
+_EMPTY = {"json": "[]", "text": "", "md": "", "txt": "", "csv": "type,value,context\n"}
 
 
 _PRIORITY = {2: 5, 1: 4, EXIT_LIMIT: 3, EXIT_PARSE_ERROR: 2, 0: 1}
@@ -149,10 +170,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     paths = args.paths if hasattr(args, "paths") else [args.path]
-    missing = _missing(paths)
+    missing = _missing(paths, allow_dirs=args.command != "info")
     if missing:
         print("hwp-triage: not a file: " + ", ".join(missing), file=sys.stderr)
         return EXIT_PARSE_ERROR
+    from_dirs: set[str] = set()
+    if args.command != "info":
+        expanded = _expand(paths)
+        if isinstance(expanded, int):
+            return expanded
+        paths, from_dirs = expanded
 
     if args.command == "info":
         limits = _limits(args)
@@ -171,16 +198,28 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_LIMIT if data.get("limits_hit") else 0
 
     if args.command == "iocs":
-        reports = _scan_all(args)
+        reports = _scan_all(args, paths, from_dirs)
+        if not reports:
+            _emit(_EMPTY[args.format], None)
+            return 0
         _emit(report.iocs(reports, args.format), None)
         return overall_exit(reports, None)
 
     # scan
     if args.extract:
         _prepare_extract_dir(args.extract)
-    reports = _scan_all(args, args.extract)
-    render = {"json": report.to_json, "text": report.to_text, "md": report.to_markdown}
-    _emit(render[args.format](reports), args.out)
+    reports = _scan_all(args, paths, from_dirs, args.extract)
+    if args.format == "sarif":
+        _emit(sarif.to_sarif(list(zip(paths, reports, strict=True))), args.out)
+    elif not reports:
+        _emit(_EMPTY[args.format], args.out)
+    elif args.format == "json" and any(os.path.isdir(p) for p in args.paths):
+        _emit(json.dumps(reports, ensure_ascii=False, indent=2), args.out)  # always a list
+    else:
+        render = {"json": report.to_json, "text": report.to_text, "md": report.to_markdown}
+        _emit(render[args.format](reports), args.out)
+    if not reports:
+        return 0
     return overall_exit(reports, args.fail_on)
 
 
